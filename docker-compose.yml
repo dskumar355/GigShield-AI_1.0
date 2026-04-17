@@ -105,7 +105,7 @@ services:
     container_name: gs-server
     restart: unless-stopped
     ports:
-      - "5000:5000"
+      - "5001:5000"
     environment:
       NODE_ENV: production
       PORT: "5000"

@@ -1,61 +1,56 @@
-// ============================================================================
-// GigShield AI — App with Routing
-// ============================================================================
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import AppShell from './components/AppShell';
+import LoadingState from './components/LoadingState';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import Layout from './components/Layout';
-import ErrorBoundary from './ErrorBoundary';
 
-// Pages
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Dashboard from './pages/worker/Dashboard';
-import Policies from './pages/worker/Policies';
-import Claims from './pages/worker/Claims';
-import Earnings from './pages/worker/Earnings';
-import Profile from './pages/worker/Profile';
-import AdminAnalytics from './pages/admin/Analytics';
-import ClaimsMonitor from './pages/admin/ClaimsMonitor';
+import UserDashboard from './pages/user/Dashboard';
+import UserClaims from './pages/user/Claims';
+import UserPlans from './pages/user/Plans';
+import UserNotifications from './pages/user/Notifications';
+import AdminDashboard from './pages/admin/Dashboard';
+import ClaimsReview from './pages/admin/ClaimsReview';
 import FraudAlerts from './pages/admin/FraudAlerts';
-import RiskHeatmap from './pages/admin/RiskHeatmap';
-import Workers from './pages/admin/Workers';
+import AdminUsers from './pages/admin/Users';
+import RiskMap from './pages/RiskMap';
 
-function ProtectedRoute({ children, adminOnly = false }) {
-  const { isAuthenticated, isAdmin } = useAuth();
+function ProtectedRoute({ adminOnly = false, children }) {
+  const { checking, isAuthenticated, isAdmin } = useAuth();
+
+  if (checking) return <LoadingState />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (adminOnly && !isAdmin) return <Navigate to="/dashboard" replace />;
   return children;
 }
 
 function AppRoutes() {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, checking } = useAuth();
+
+  if (checking) return <LoadingState />;
 
   return (
     <Routes>
-      {/* Public */}
-      <Route path="/login" element={isAuthenticated ? <Navigate to={isAdmin ? '/admin' : '/dashboard'} /> : <Login />} />
-      <Route path="/register" element={isAuthenticated ? <Navigate to="/dashboard" /> : <Register />} />
+      <Route path="/login" element={isAuthenticated ? <Navigate to={isAdmin ? '/admin' : '/dashboard'} replace /> : <Login />} />
+      <Route path="/register" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Register />} />
 
-      {/* Worker Routes */}
-      <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/policies" element={<Policies />} />
-        <Route path="/claims" element={<Claims />} />
-        <Route path="/earnings" element={<Earnings />} />
-        <Route path="/profile" element={<Profile />} />
+      <Route path="/" element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
+        <Route path="dashboard" element={<UserDashboard />} />
+        <Route path="claims" element={<UserClaims />} />
+        <Route path="plans" element={<UserPlans />} />
+        <Route path="notifications" element={<UserNotifications />} />
+        <Route path="risk-map" element={<RiskMap />} />
       </Route>
 
-      {/* Admin Routes */}
-      <Route element={<ProtectedRoute adminOnly><Layout /></ProtectedRoute>}>
-        <Route path="/admin" element={<AdminAnalytics />} />
-        <Route path="/admin/claims" element={<ClaimsMonitor />} />
-        <Route path="/admin/fraud" element={<FraudAlerts />} />
-        <Route path="/admin/heatmap" element={<RiskHeatmap />} />
-        <Route path="/admin/workers" element={<Workers />} />
+      <Route path="/admin" element={<ProtectedRoute adminOnly><AppShell /></ProtectedRoute>}>
+        <Route index element={<AdminDashboard />} />
+        <Route path="claims" element={<ClaimsReview />} />
+        <Route path="fraud-alerts" element={<FraudAlerts />} />
+        <Route path="users" element={<AdminUsers />} />
+        <Route path="risk-map" element={<RiskMap />} />
       </Route>
 
-      {/* Default */}
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
@@ -65,9 +60,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <ErrorBoundary>
-          <AppRoutes />
-        </ErrorBoundary>
+        <AppRoutes />
       </AuthProvider>
     </BrowserRouter>
   );

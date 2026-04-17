@@ -1,95 +1,121 @@
-// ============================================================================
-// GigShield AI — Register Page
-// ============================================================================
-
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FiShield, FiUser, FiPhone, FiLock, FiTruck, FiArrowRight } from 'react-icons/fi';
-
-const PLATFORMS = [
-  { value: 'zomato',  label: '🍕 Zomato' },
-  { value: 'swiggy',  label: '🍔 Swiggy' },
-  { value: 'amazon',  label: '📦 Amazon' },
-  { value: 'zepto',   label: '⚡ Zepto' },
-  { value: 'blinkit', label: '🛒 Blinkit' },
-  { value: 'other',   label: '🚀 Other' },
-];
 
 export default function Register() {
-  const [form, setForm] = useState({ name: '', phone: '', password: '', platform: 'zomato' });
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    city: 'Delhi',
+    monthly_income: 30000,
+    working_hours_per_day: 10,
+    location_variance: 22,
+    active_plan: 'basic',
+  });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const handleSubmit = async (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
-    setError('');
     setLoading(true);
+    setError('');
     try {
       await register(form);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed.');
+      setError(err.response?.data?.error || 'Registration failed.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="gs-auth-wrapper">
-      <div className="gs-auth-card gs-fade-in">
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, borderRadius: 16, background: 'rgba(16,185,129,0.15)', marginBottom: '1rem' }}>
-            <FiShield size={28} color="#10b981" />
-          </div>
-          <h1>Get Protected</h1>
-          <p style={{ color: 'var(--gs-text-secondary)', fontSize: '0.9rem' }}>
-            Join GigShield — insurance built for delivery workers
-          </p>
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-ink via-tide to-[#051621] px-4">
+      <form onSubmit={onSubmit} className="w-full max-w-xl rounded-2xl border border-sky/20 bg-[#08253a]/90 p-6 shadow-glow">
+        <h1 className="text-2xl font-semibold text-white">Create Worker Account</h1>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {[
+            ['name', 'Name'],
+            ['email', 'Email'],
+            ['password', 'Password'],
+            ['city', 'City'],
+          ].map(([key, label]) => (
+            <label key={key} className="block text-sm text-slate-200">
+              {label}
+              <input
+                type={key === 'password' ? 'password' : 'text'}
+                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-sky/60"
+                value={form[key]}
+                onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))}
+                required
+              />
+            </label>
+          ))}
+
+          <label className="block text-sm text-slate-200">
+            Monthly Income (Rs)
+            <input
+              type="number"
+              className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-sky/60"
+              value={form.monthly_income}
+              onChange={(e) => setForm((prev) => ({ ...prev, monthly_income: Number(e.target.value) }))}
+              required
+            />
+          </label>
+
+          <label className="block text-sm text-slate-200">
+            Working Hours / Day
+            <input
+              type="number"
+              className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-sky/60"
+              value={form.working_hours_per_day}
+              onChange={(e) => setForm((prev) => ({ ...prev, working_hours_per_day: Number(e.target.value) }))}
+              required
+            />
+          </label>
+
+          <label className="block text-sm text-slate-200">
+            Location Variance (0-100)
+            <input
+              type="number"
+              className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-sky/60"
+              value={form.location_variance}
+              onChange={(e) => setForm((prev) => ({ ...prev, location_variance: Number(e.target.value) }))}
+              required
+            />
+          </label>
+
+          <label className="block text-sm text-slate-200">
+            Plan
+            <select
+              className="mt-1 w-full rounded-lg border border-white/10 bg-[#0c2b41] px-3 py-2 text-white outline-none focus:border-sky/60"
+              value={form.active_plan}
+              onChange={(e) => setForm((prev) => ({ ...prev, active_plan: e.target.value }))}
+            >
+              <option value="basic">Basic - Rs99</option>
+              <option value="pro">Pro - Rs299</option>
+            </select>
+          </label>
         </div>
 
-        {error && (
-          <div style={{ padding: '10px 14px', background: 'var(--gs-danger-bg)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, color: 'var(--gs-danger)', fontSize: '0.85rem', marginBottom: '1rem' }}>
-            {error}
-          </div>
-        )}
+        {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
 
-        <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: '1rem' }}>
-            <label className="gs-label"><FiUser size={12} /> Full Name</label>
-            <input name="name" className="gs-input" placeholder="Enter your full name" value={form.name} onChange={handleChange} required />
-          </div>
+        <button
+          type="submit"
+          disabled={loading}
+          className="mt-5 w-full rounded-lg bg-mint px-4 py-2 font-semibold text-ink transition hover:brightness-110 disabled:opacity-70"
+        >
+          {loading ? 'Creating account...' : 'Register'}
+        </button>
 
-          <div style={{ marginBottom: '1rem' }}>
-            <label className="gs-label"><FiPhone size={12} /> Phone Number</label>
-            <input name="phone" type="tel" className="gs-input" placeholder="10-digit phone number" value={form.phone} onChange={handleChange} required />
-          </div>
-
-          <div style={{ marginBottom: '1rem' }}>
-            <label className="gs-label"><FiLock size={12} /> Password</label>
-            <input name="password" type="password" className="gs-input" placeholder="Create a password" value={form.password} onChange={handleChange} required minLength={6} />
-          </div>
-
-          <div style={{ marginBottom: '1.5rem' }}>
-            <label className="gs-label"><FiTruck size={12} /> Delivery Platform</label>
-            <select name="platform" className="gs-input" value={form.platform} onChange={handleChange}>
-              {PLATFORMS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select>
-          </div>
-
-          <button type="submit" className="gs-btn gs-btn-success" style={{ width: '100%', justifyContent: 'center', padding: '12px' }} disabled={loading}>
-            {loading ? 'Creating account...' : <>Create Account <FiArrowRight /></>}
-          </button>
-        </form>
-
-        <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.85rem', color: 'var(--gs-text-secondary)' }}>
-          Already registered? <Link to="/login" style={{ color: 'var(--gs-accent-light)', textDecoration: 'none', fontWeight: 600 }}>Sign In</Link>
+        <p className="mt-4 text-sm text-slate-300">
+          Already have an account? <Link className="text-sky hover:underline" to="/login">Sign in</Link>
         </p>
-      </div>
+      </form>
     </div>
   );
 }

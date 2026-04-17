@@ -1,81 +1,76 @@
-// ============================================================================
-// GigShield AI — Login Page
-// ============================================================================
-
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FiShield, FiPhone, FiLock, FiArrowRight } from 'react-icons/fi';
 
 export default function Login() {
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const user = await login(phone, password);
-      navigate(user.role === 'admin' || user.role === 'super_admin' ? '/admin' : '/dashboard');
+      const user = await login(form.email, form.password);
+      navigate(user.role === 'admin' ? '/admin' : '/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed. Please try again.');
+      if (!err.response) {
+        setError('Cannot reach backend API. Check server status and CORS/API URL config.');
+      } else {
+        setError(err.response?.data?.error || 'Unable to login.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="gs-auth-wrapper">
-      <div className="gs-auth-card gs-fade-in">
-        {/* Brand */}
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, borderRadius: 16, background: 'rgba(99,102,241,0.15)', marginBottom: '1rem' }}>
-            <FiShield size={28} color="#6366f1" />
-          </div>
-          <h1>Welcome Back</h1>
-          <p style={{ color: 'var(--gs-text-secondary)', fontSize: '0.9rem' }}>
-            Sign in to your GigShield account
-          </p>
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-ink via-tide to-[#051621] px-4">
+      <form onSubmit={onSubmit} className="w-full max-w-md rounded-2xl border border-sky/20 bg-[#08253a]/90 p-6 shadow-glow">
+        <h1 className="text-2xl font-semibold text-white">GigShield AI</h1>
+        <p className="mt-1 text-sm text-slate-300">AI-powered insurance for gig workers</p>
+
+        <div className="mt-5 space-y-4">
+          <label className="block text-sm text-slate-200">
+            Email
+            <input
+              className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-sky/60"
+              value={form.email}
+              onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
+              required
+            />
+          </label>
+
+          <label className="block text-sm text-slate-200">
+            Password
+            <input
+              type="password"
+              className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-sky/60"
+              value={form.password}
+              onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
+              required
+            />
+          </label>
         </div>
 
-        {error && (
-          <div style={{ padding: '10px 14px', background: 'var(--gs-danger-bg)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, color: 'var(--gs-danger)', fontSize: '0.85rem', marginBottom: '1rem' }}>
-            {error}
-          </div>
-        )}
+        {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
 
-        <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: '1rem' }}>
-            <label className="gs-label"><FiPhone size={12} style={{ marginRight: 4 }} /> Phone Number</label>
-            <input type="tel" className="gs-input" placeholder="Enter 10-digit phone number" value={phone} onChange={(e) => setPhone(e.target.value)} required />
-          </div>
+        <button
+          type="submit"
+          disabled={loading}
+          className="mt-5 w-full rounded-lg bg-mint px-4 py-2 font-semibold text-ink transition hover:brightness-110 disabled:opacity-70"
+        >
+          {loading ? 'Signing in...' : 'Sign In'}
+        </button>
 
-          <div style={{ marginBottom: '1.5rem' }}>
-            <label className="gs-label"><FiLock size={12} style={{ marginRight: 4 }} /> Password</label>
-            <input type="password" className="gs-input" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          </div>
-
-          <button type="submit" className="gs-btn gs-btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '12px' }} disabled={loading}>
-            {loading ? 'Signing in...' : <>Sign In <FiArrowRight /></>}
-          </button>
-        </form>
-
-        <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.85rem', color: 'var(--gs-text-secondary)' }}>
-          Don't have an account? <Link to="/register" style={{ color: 'var(--gs-accent-light)', textDecoration: 'none', fontWeight: 600 }}>Register</Link>
+        <p className="mt-4 text-sm text-slate-300">
+          New worker? <Link className="text-sky hover:underline" to="/register">Create account</Link>
         </p>
-
-        {/* Quick login hints */}
-        <div style={{ marginTop: '1.5rem', padding: '1rem', background: 'rgba(255,255,255,0.02)', borderRadius: 8, fontSize: '0.75rem', color: 'var(--gs-text-muted)' }}>
-          <div style={{ fontWeight: 600, marginBottom: 4 }}>Demo Credentials</div>
-          <div>Admin: 9999999999 / admin123</div>
-          <div>Worker: 9876543210 / worker123</div>
-        </div>
-      </div>
+        <p className="mt-2 text-xs text-slate-400">Demo admin: admin@gigshield.ai / Admin@123</p>
+      </form>
     </div>
   );
 }

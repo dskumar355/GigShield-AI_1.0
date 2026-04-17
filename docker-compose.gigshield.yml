@@ -1,0 +1,78 @@
+name: gigshield-ai
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: gs-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  server:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: gs-flask-server
+    restart: unless-stopped
+    ports:
+      - "5002:5000"
+    environment:
+      FLASK_ENV: production
+      MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017}
+      MONGO_DB_NAME: ${MONGO_DB_NAME:-gigshield_ai}
+      JWT_SECRET: ${JWT_SECRET:-gigshield_docker_only_secret_change_me}
+      JWT_EXP_MINUTES: ${JWT_EXP_MINUTES:-1440}
+      CLIENT_URLS: http://localhost,http://127.0.0.1,http://localhost:80,http://127.0.0.1:80
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  seed:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: gs-seed
+    environment:
+      MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017}
+      MONGO_DB_NAME: ${MONGO_DB_NAME:-gigshield_ai}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    command: ["python", "scripts/seed_demo.py"]
+    restart: "no"
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api/v1
+        VITE_GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+    container_name: gs-client
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      server:
+        condition: service_healthy
+
+volumes:
+  mongo_data:
