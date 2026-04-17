@@ -33,6 +33,10 @@ Thumbs.db
 *.log
 logs/
 
+# ── Docs / generated files ──
+docs/
+README_HACKATHON.md
+
 # ── Coverage ──
 coverage/
 .nyc_output/
